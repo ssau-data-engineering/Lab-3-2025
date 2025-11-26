@@ -1,0 +1,116 @@
+{
+  "name": "Weekly Weather Forecast",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e3ace300-33dc-4c66-a5b9-8cf8a02e111c",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst dates = [];\nfor (let i = 1; i <= 7; i++) {\n  const date = new Date(now);\n  date.setDate(now.getDate() + i);\n  dates.push(date.toISOString().split('T')[0]);\n}\nreturn [{ json: { dates } }];"
+      },
+      "id": "1338c45e-824b-44c5-b721-aa2c9e0c4497",
+      "name": "Generate Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"city\": \"samara\",\n  \"dates\": [\"{{ $json.dates[0] }}\", \"{{ $json.dates[1] }}\", \"{{ $json.dates[2] }}\", \"{{ $json.dates[3] }}\", \"{{ $json.dates[4] }}\", \"{{ $json.dates[5] }}\", \"{{ $json.dates[6] }}\"]\n}",
+        "options": {}
+      },
+      "id": "57f45337-3459-484f-b152-f11b529c590c",
+      "name": "Weather API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1080893441",
+        "text": "={{\n  const predictions = $(\"Weather API Request\").first().json[\"predictions\"];\n  const dates = $(\"Generate Dates\").first().json[\"dates\"];\n  const confidence = $(\"Weather API Request\").first().json[\"confidence_intervals\"];\n  \n  let message = `🌤️ Weather Forecast for Next 7 Days\\n\\n`;\n  \n  predictions.forEach((pred, index) => {\n    const date = new Date(dates[index]);\n    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\n    const dayName = dayNames[date.getDay()];\n    const ci = confidence[index];\n    \n    message += `${dayName} (${date.getDate().toString().padStart(2, '0')}.${(date.getMonth() + 1).toString().padStart(2, '0')}): ${pred}°C [${ci.lower}°C - ${ci.upper}°C]\\n`;\n  });\n  \n  message += `\\n📍 City: moscow`;\n  message += `\\n🕒 Generated: ${new Date().toLocaleString()}`;\n  \n  return message;\n}}",
+        "additionalFields": {}
+      },
+      "id": "8bceeec4-296c-4055-a6ec-ca32eeb4ad68",
+      "name": "Telegram Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "3ccf954a-962e-4b26-ba6e-37603ef99976",
+      "credentials": {
+        "telegramApi": {
+          "id": "NX4I0ihjttNs4aMc",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Dates": {
+      "main": [
+        [
+          {
+            "node": "Weather API Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather API Request": {
+      "main": [
+        [
+          {
+            "node": "Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8b137433-d47a-411f-b96a-9a8941a21c68",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98a5b849af9ae8afd0827a4f2b149cdbe7824ecad7410180746fb78f263d1a0f"
+  },
+  "id": "7IjuySxIISDSw8Y8",
+  "tags": []
+}

@@ -1,0 +1,9 @@
+# requirements.txt
+fastapi
+uvicorn
+pandas
+numpy
+lightgbm
+scikit-learn
+python-multipart
+joblib

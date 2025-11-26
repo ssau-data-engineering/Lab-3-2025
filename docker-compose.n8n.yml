@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  weather-api:
+    build: .
+    ports:
+      - "8000:8000"
+    container_name: weather-api-service
+
+  n8n:
+    image: n8nio/n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=false
+      - N8N_HOST=localhost
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - weather-api
+
+volumes:
+  n8n_data:
