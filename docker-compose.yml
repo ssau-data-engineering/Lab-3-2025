@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  # 1. Ваш сервис с прогнозом погоды (FastAPI)
+  weather-predictor:
+    build: ./app             # Собирает образ из папки app
+    container_name: weather-predictor
+    ports:
+      - "8000:8000"          # Доступ с компьютера по localhost:8000
+    restart: unless-stopped
+
+  # 2. Автоматизация n8n
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    ports:
+      - "5678:5678"          # Доступ к UI по localhost:5678
+    environment:
+      - N8N_SECURE_COOKIE=false  # Важно для работы без https локально
+      - WEBHOOK_URL=${WEBHOOK_URL} 
+      - GENERIC_TIMEZONE=Europe/Samara
+    volumes:
+      - n8n_data:/home/node/.n8n # Чтобы не терять настройки при перезапуске
+    depends_on:
+      - weather-predictor    # Запускать после сервиса погоды
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
