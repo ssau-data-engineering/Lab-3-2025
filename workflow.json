@@ -1,0 +1,149 @@
+{
+  "name": "Weekly Weather Forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/predict",
+        "sendBody": true,
+        "contentType": "raw",
+        "body": "={{ $json }}",
+        "options": {}
+      },
+      "id": "587976f3-4dbe-49b3-a878-c01a6721ed6b",
+      "name": "Weather API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        976,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "8254762373 ",
+        "text": "={{ $json.telegramMessage }}",
+        "additionalFields": {}
+      },
+      "name": "Telegram: Send Forecast",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -240
+      ],
+      "id": "1858a388-96e7-482b-9a52-3297626810ab",
+      "webhookId": "f9e7e128-f8d0-40d7-b86c-d01ee604efb3",
+      "credentials": {
+        "telegramApi": {
+          "id": "CnHwkOG7ipiW0Mm3",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const now = new Date();\nconst dates = [];\n\nfor (let i = 2; i <= 8; i++) {\n  const future = new Date(now);\n  future.setDate(now.getDate() + i);\n  const year = future.getFullYear();\n  const month = String(future.getMonth() + 1).padStart(2, '0');\n  const day = String(future.getDate()).padStart(2, '0');\n  dates.push(`${year}-${month}-${day}`);\n}\n\nreturn [{\n  json: {\n    city: \"Samara\",\n    dates: dates\n  }\n}];"
+      },
+      "name": "Code: Generate 7 Dates",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -240
+      ],
+      "id": "215f6e9a-07a2-4666-8f01-e7260ac7b189"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        -240
+      ],
+      "id": "6a00135a-1f55-4c14-ace9-a8cff835846d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Определяем, передаётся ли один объект или массив\nlet predictions;\n\nif (Array.isArray($input.json)) {\n  // Режим: Split Into Items = OFF → пришёл массив\n  predictions = $input.json;\n} else {\n  // Режим: Split Into Items = ON → пришёл один объект\n  // Собираем все item'ы в массив\n  predictions = $input.all().map(item => item.json);\n}\n\nlet message = \"🌦️ Прогноз погоды на неделю (Самара)\\n\\n\";\nfor (const p of predictions) {\n  message += `📆 ${p.date}: ${p.prediction.toFixed(1)}°C (диапазон: ${p.lower_bound.toFixed(1)}–${p.upper_bound.toFixed(1)})\\n`;\n}\n\nreturn [{ json: { telegramMessage: message } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -240
+      ],
+      "id": "b8d3450d-8254-43a7-933b-4d2fec5da766",
+      "name": "Format for Telegram"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weather API Request": {
+      "main": [
+        [
+          {
+            "node": "Format for Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Generate 7 Dates": {
+      "main": [
+        [
+          {
+            "node": "Weather API Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code: Generate 7 Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Telegram": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Send Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b568c551-ba0d-4411-8dd4-0035e52a3af9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3c4579ec3259dbcc7390a5ca2fd23b01f6a026cc95dca1684636379a4ef15252"
+  },
+  "id": "jyhFNVivZF2wx3KF",
+  "tags": []
+}

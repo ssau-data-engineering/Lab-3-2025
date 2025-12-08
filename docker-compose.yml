@@ -1,0 +1,147 @@
+services:
+  # 1. MONGO DB (База данных)
+  mongo:
+    networks:
+      - backend
+    container_name: clearml-mongo
+    image: mongo:7.0.22 
+    restart: unless-stopped
+    command: --setParameter internalQueryMaxBlockingSortMemoryUsageBytes=196100200 
+    volumes:
+      - clearml_mongo_data:/data/db
+    healthcheck: # check
+      test: ["CMD", "mongosh", "--eval", "quit(db.runCommand({ping: 1}).ok ? 0 : 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. REDIS (Кэширование)
+  redis:
+    networks:
+      - backend
+    container_name: clearml-redis
+    image: redis:7.4.1 
+    restart: unless-stopped
+    volumes:
+      - clearml_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 3. ELASTICSEARCH (Поиск)
+  elasticsearch:
+    networks:
+      - backend
+    container_name: clearml-elastic
+    environment:
+      discovery.type: "single-node"
+      xpack.security.enabled: "false"
+      cluster.name: clearml
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m" 
+    image: elasticsearch:8.17.0 
+    restart: unless-stopped
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - clearml_elastic_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "-s", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # 4. API SERVER (Основная логика)
+  apiserver:
+    command: 
+      - apiserver
+    container_name: clearml-apiserver
+    image: clearml/server:latest 
+    restart: unless-stopped
+    volumes:
+      - clearml_logs:/var/log/clearml
+      - clearml_config:/opt/clearml/config
+      - clearml_files:/mnt/fileserver 
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      CLEARML_ELASTIC_SERVICE_HOST: elasticsearch
+      CLEARML_ELASTIC_SERVICE_PORT: 9200
+      CLEARML_MONGODB_SERVICE_HOST: mongo
+      CLEARML_MONGODB_SERVICE_PORT: 27017
+      CLEARML_REDIS_SERVICE_HOST: redis
+      CLEARML_REDIS_SERVICE_PORT: 6379
+      CLEARML__apiserver__pre_populate__enabled: "true" 
+      CLEARML__apiserver__pre_populate__zip_files: "/opt/clearml/db-pre-populate" 
+      CLEARML_FILES_HOST: http://fileserver:8081 
+      CLEARML__services__async_urls_delete__fileserver__url_prefixes: "http://fileserver:8081"
+    ports:
+      - "8008:8008"
+    networks:
+      - backend
+      - frontend
+      
+  # 5. FILE SERVER (Хранение артефактов и моделей)
+  fileserver:
+    networks:
+      - backend
+      - frontend
+    command:
+      - fileserver
+    container_name: clearml-fileserver
+    image: clearml/server:latest 
+    restart: unless-stopped
+    volumes:
+      - clearml_logs:/var/log/clearml
+      - clearml_files:/mnt/fileserver 
+      - clearml_config:/opt/clearml/config
+    depends_on:
+      apiserver:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider http://localhost:8081/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 6. WEB SERVER (Интерфейс пользователя)
+  webserver:
+    command:
+      - webserver
+    container_name: clearml-webserver
+    image: clearml/server:latest 
+    restart: unless-stopped
+    volumes:
+      - clearml_logs:/var/log/clearml
+    depends_on:
+      apiserver:
+        condition: service_started
+    ports: 
+      - "8080:80" 
+    networks:
+      - backend
+      - frontend
+
+volumes:
+  clearml_logs:
+  clearml_config:
+  clearml_files:
+  clearml_elastic_data:
+  clearml_mongo_data:
+  clearml_redis_data:
+
+networks:
+  backend:
+    driver: bridge
+  frontend:
+    driver: bridge
