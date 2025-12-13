@@ -1,0 +1,35 @@
+services:
+  forecast-api:
+    build: ./app       
+    container_name: forecast_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app
+    environment:
+      - CLEARML_WEB_HOST=http://host.docker.internal:8080
+      - CLEARML_API_HOST=http://host.docker.internal:8008
+      - CLEARML_FILES_HOST=http://host.docker.internal:8081
+      - CLEARML_API_ACCESS_KEY=${API_ACCESS_KEY}
+      - CLEARML_API_SECRET_KEY=${API_SECRET_KEY}
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n_lab3
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Moscow
+      - NODE_ENV=production
+      - WEBHOOK_URL=${NGROK_URL} 
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/files
+    depends_on:
+      - forecast-api
+    command: "start"
+
+volumes:
+  n8n_data:
