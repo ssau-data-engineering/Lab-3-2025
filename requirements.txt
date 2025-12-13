@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+clearml
+pandas
+numpy
+scikit-learn
+lightgbm
+joblib
+requests
+matplotlib
+optuna
+pydantic
