@@ -1,0 +1,14 @@
+0
+precipitation
+rain
+day_of_year
+day_of_week
+month
+year
+day_of_year_sin
+day_of_year_cos
+temp_max_lag_1
+temp_max_lag_2
+temp_max_lag_3
+temp_max_lag_7
+temp_max_rolling_7

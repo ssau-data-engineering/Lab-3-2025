@@ -1,0 +1,4 @@
+venv/
+inference_service/.env
+clearml_server/runtime.env
+inference_service/app/__pycache__

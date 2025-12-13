@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  inference:
+    build: ./inference_service
+    container_name: weather_api
+    ports:
+      - "8000:8000"
+    environment:
+      - CLEARML_API_HOST=http://host.docker.internal:8008
+      - CLEARML_WEB_HOST=http://host.docker.internal:8080
+      - CLEARML_FILES_HOST=http://host.docker.internal:8081
+      - MODEL_ID=1e437ca51e944afdabfb9a7d972fa8b1
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n_workflow
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=weather2024
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./orchestration:/home/node/orchestration
+    depends_on:
+      - inference
+    restart: unless-stopped
+
+volumes:
+  n8n_data:

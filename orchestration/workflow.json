@@ -1,0 +1,155 @@
+{
+  "name": "Weekly Weather Forecast Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "hour": 7
+            }
+          ]
+        }
+      },
+      "id": "cdfffc31-2f86-440f-b494-01b7bdecbe31",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const dates = [];\nfor (let i = 1; i <= 7; i++) {\n  const date = new Date();\n  date.setDate(date.getDate() + i);\n  dates.push(date.toISOString().split('T')[0]);\n}\n\nconst requestBody = {\n  city: \"Samara\",\n  dates: dates,\n  additional_features: {\n    source: \"n8n_weekly_pipeline\",\n    forecast_type: \"weekly\"\n  }\n};\nreturn requestBody;"
+      },
+      "id": "f51f0456-4ee4-4722-a8a0-09ca37d3aadf",
+      "name": "Generate Dates",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        32,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://inference:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "10a844cb-3b56-46ec-bfd1-9821da0ea6ae",
+      "name": "HTTP Request (FastAPI Predict)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        224,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{593390842}}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "id": "cba38eb7-3253-4e4f-a9fd-5261efc57d0e",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -16
+      ],
+      "webhookId": "7e4a0143-f65d-49b2-8fcd-52ca985e8afb",
+      "credentials": {
+        "telegramApi": {
+          "id": "bsaUWOcsWW5PKhVj",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const forecast = $input.first().json.forecast;\nconst city = $input.first().json.city || 'Москве';\n\nlet message = `🌤️ Прогноз погоды в ${city} на ближайшую неделю\\n\\n`;\n\nforecast.forEach(day => {\n  const date = new Date(day.date).toLocaleDateString('ru-RU', {\n    weekday: 'short',\n    day: 'numeric',\n    month: 'short'\n  }).replace('.', ''); // убираем точки после сокращений (необязательно)\n\n  message += `🔹 ${date}: ${day.temp_max_pred.toFixed(1)}°C ` +\n             `(ощущается от ${day.ci_lower.toFixed(1)} до ${day.ci_upper.toFixed(1)}°C)\\n`;\n});\n\nmessage += `\\nℹ️ Прогноз обновлён: ${new Date().toLocaleDateString('ru-RU')}`;\n\nreturn [{ json: { message } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -16
+      ],
+      "id": "17cf7ce7-b6ed-479e-9762-60899d07e647",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Dates": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (FastAPI Predict)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (FastAPI Predict)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "aa33e65b-a158-4b1e-a898-803169436eb8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "92b5eed3acb1c5882d0d417a32201408c1a7dcbfd784543fccabd142f3d9f6dc"
+  },
+  "id": "RlnnLkvDfa5vwb36",
+  "tags": []
+}
