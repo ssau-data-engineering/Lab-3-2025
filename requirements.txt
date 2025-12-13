@@ -1,0 +1,12 @@
+clearml
+clearml-agent
+pandas
+numpy
+scikit-learn
+catboost
+fastapi
+uvicorn
+requests
+optuna
+python-dotenv
+
