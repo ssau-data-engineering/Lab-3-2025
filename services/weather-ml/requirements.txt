@@ -1,0 +1,5 @@
+fastapi[all]
+joblib
+numpy==2.3.5
+pandas
+scikit-learn
