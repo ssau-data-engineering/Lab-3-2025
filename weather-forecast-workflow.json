@@ -1,0 +1,162 @@
+{
+  "name": "weather-forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://weather-ml:8000/predict",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "city",
+              "value": "={{ $json.result.city }}"
+            },
+            {
+              "name": "dates",
+              "value": "={{ $json.result.dates }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        192
+      ],
+      "id": "cc6c10d3-1943-41cd-a3f0-a7d11488e6da",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "chatId": "-4990621024",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        192
+      ],
+      "id": "fe5c1465-4c2f-42df-8cb6-dd47dbd0be15",
+      "name": "Send a text message",
+      "webhookId": "8dc2bb0e-9252-4621-a3b6-ccac179f1dd9",
+      "credentials": {
+        "telegramApi": {
+          "id": "qjSJ4NBCRMI8N014",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ],
+      "id": "11bfd56b-3dd6-4500-9caf-fe6245f6d8f3",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Сколько дат сгенерировать\nconst daysCount = 7;\nconst today = new Date();\n\nconst dates = [];\n\nfor (let i = 0; i < daysCount; i++) {\n    const date = new Date(today);\n    date.setDate(today.getDate() + i);\n\n    const yyyy = date.getFullYear();\n    const mm = String(date.getMonth() + 1).padStart(2, '0');\n    const dd = String(date.getDate()).padStart(2, '0');\n\n    dates.push(`${yyyy}-${mm}-${dd}`);\n}\n\n// Формируем объект для следующей ноды\nreturn [\n    {\n        json: {\n          result: {\n            city: \"Samara\",\n            dates: dates\n          }\n        }\n    }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        192
+      ],
+      "id": "0e6f7879-1519-4fc9-bd57-8a55976af3a6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "let text = `🌤️ Прогноз температуры для города ${$('Code in JavaScript').first().json.result.city}\\n\\n`;\n\nfor (let i = 0; i <$input.first().json.predictions.length; i++) {\n  text += `📅 *${$('Code in JavaScript').first().json.result.dates[i]}*\\n`;\n  text += `🌡 Будет примерно *${$input.first().json.predictions[i].toFixed(1)} °C*\\n`;\n  text += `👉 С высокой вероятностью: от ${$input.first().json.confidence_intervals[i].lower.toFixed(1)} до ${$input.first().json.confidence_intervals[i].upper.toFixed(1)} °C\\n\\n`;\n}\n\nreturn [\n  {\n    json: {\n      text\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        192
+      ],
+      "id": "15afad57-4c2a-44a2-af60-a6dbc13b520f",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1c9542f5-1375-49a0-bf98-74b20b61f7f7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "be9480204c15d75232ee08b7cb980bc5f33a4e18f036659fe3b35eb2a952e861"
+  },
+  "id": "lwoF6xoZNYyN2mk8",
+  "tags": []
+}
