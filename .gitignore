@@ -62,7 +62,6 @@ logs/
 *.csv
 # *.parquet
 # *.json
-data/
 
 # Jupyter Notebook
 .ipynb_checkpoints
