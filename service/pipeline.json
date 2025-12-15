@@ -1,0 +1,162 @@
+{
+  "name": "Weather Predict",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "53c75322-da8f-46ba-9874-e41668736a57",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const dates = [];\nconst today = new Date();\n\n// Generate dates for D+1 to D+7\nfor (let i = 1; i <= 7; i++) {\n  const date = new Date(today);\n  date.setDate(today.getDate() + i);\n  dates.push(date.toISOString().split('T')[0]);\n}\n\nreturn [\n  {\n    json: {\n      city: \"Samara\",\n      dates: dates\n    }\n  }\n];"
+      },
+      "id": "d2a01b70-3258-4585-8936-3cf8a7da4a59",
+      "name": "Generate Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/predict",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "city",
+              "value": "={{ $json.city }}"
+            },
+            {
+              "name": "dates",
+              "value": "={{ $json.dates }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79f8afb6-b14b-41d7-a1ad-0b8dde674d97",
+      "name": "Get Forecast",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        352,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const city = $json.city;\nconst preds = $json.predictions;\n\nlet msg = `🌤 **Прогноз погоды для ${city} на неделю**\\n\\n`;\n\nfor (const p of preds) {\n  const date = p.date;\n  const temp = p.temperature.toFixed(1);\n  const lower = p.lower_bound.toFixed(1);\n  const upper = p.upper_bound.toFixed(1);\n  \n  msg += `📅 **${date}**: ${temp}°C (от ${lower} до ${upper})\\n`;\n}\n\nreturn [{ json: { message: msg, chat_id: \"457380539\" } }];"
+      },
+      "id": "6fb3963c-dc19-424a-9b49-5243461d3760",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "cf3deeeb-ff10-4562-90fa-cee1a7e7e688",
+      "name": "Telegram Bot",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        -96
+      ],
+      "webhookId": "2f789a2c-4aa5-408c-a8f0-6b3af4888ef5",
+      "credentials": {
+        "telegramApi": {
+          "id": "WaTlNpM0tgQ2ZsSZ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Generate Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Dates": {
+      "main": [
+        [
+          {
+            "node": "Get Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Forecast": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Message": {
+      "main": [
+        [
+          {
+            "node": "Telegram Bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "16001236-1955-4e24-bb29-c6eac0e74c4d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a2877a5ebadf5871bfe82990e927f7d4baee3e3e8b7a4b7b9997d0c19ac5edcb"
+  },
+  "id": "kgk3Lsiq05CQ8jgd",
+  "tags": []
+}
