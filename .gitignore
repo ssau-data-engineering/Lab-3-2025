@@ -51,7 +51,7 @@ clearml-data/
 *.log
 logs/
 
-# Model filess
+# Model files
 *.cbm
 *.pkl
 *.joblib
@@ -82,4 +82,5 @@ Thumbs.db
 *.temp
 .cache/
 /clearml-data/
+/catboost_info/
 
